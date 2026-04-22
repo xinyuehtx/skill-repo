@@ -8,7 +8,7 @@ import { validateCommand } from "./commands/validate.js";
 const program = new Command();
 
 program
-  .name("skillrepo")
+  .name("skillmodule")
   .description(
     "CLI tool for managing Agent Skill packages with pnpm-style dependency resolution"
   )

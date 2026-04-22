@@ -9,7 +9,7 @@
 3. **分发困难**: 缺乏标准的 skill 打包和分发机制
 4. **链式触发断裂**: agent 无法自动发现和加载被依赖的 skill
 
-本方案参考 pnpm 的版本管理方式，将 skill 打包为 npm 包，通过 CLI 工具 `skillrepo` 实现 skill 的打包、发布、依赖解析、安装和链式触发。
+本方案参考 pnpm 的版本管理方式，将 skill 打包为 npm 包，通过 CLI 工具 `skillmodule` 实现 skill 的打包、发布、依赖解析、安装和链式触发。
 
 ---
 
@@ -18,7 +18,7 @@
 ```
 project-root/                        # 使用 skill 的顶层项目
 ├── package.json                     # dependencies 声明所需 skill 包
-├── .skills/                         # skillrepo install 产物（默认输出目录）
+├── .skills/                         # skillmodule install 产物（默认输出目录）
 │   ├── .content-store/              # content-addressable 存储（参考 pnpm store）
 │   │   ├── brainstorming@1.0.0-a1b2c3d4/
 │   │   │   └── SKILL.md             # 改写后的 SKILL.md（末尾含依赖链接）
@@ -204,19 +204,19 @@ The following skills are available as dependencies. Invoke them when referenced 
 
 ### CLI 命令设计
 
-#### `skillrepo init [skill-dir]`
+#### `skillmodule init [skill-dir]`
 
 基于 SKILL.md 生成 package.json。
 
 ```bash
 # 单个 skill
-skillrepo init ./skills/brainstorming
+skillmodule init ./skills/brainstorming
 
 # 批量处理
-skillrepo init --all ./skills
+skillmodule init --all ./skills
 
 # 指定 scope
-skillrepo init --scope @myteam ./skills/brainstorming
+skillmodule init --scope @myteam ./skills/brainstorming
 ```
 
 **流程**:
@@ -227,14 +227,14 @@ skillrepo init --scope @myteam ./skills/brainstorming
 5. 设置初始 `version: "1.0.0"`
 6. 写入 `skill-dir/package.json`
 
-#### `skillrepo publish [skill-dir]`
+#### `skillmodule publish [skill-dir]`
 
 将 skill 包发布到 npm registry。
 
 ```bash
-skillrepo publish ./packages/brainstorming
-skillrepo publish ./packages/brainstorming --dry-run
-skillrepo publish ./packages/brainstorming --tag beta
+skillmodule publish ./packages/brainstorming
+skillmodule publish ./packages/brainstorming --dry-run
+skillmodule publish ./packages/brainstorming --tag beta
 ```
 
 **流程**:
@@ -242,22 +242,22 @@ skillrepo publish ./packages/brainstorming --tag beta
 2. 校验 SKILL.md 格式
 3. 调用 `npm publish`（透传 `--dry-run`、`--tag` 参数）
 
-#### `skillrepo install`
+#### `skillmodule install`
 
 基于依赖树解析生成 skill 树并安装。
 
 ```bash
 # 默认安装到 .skills/
-skillrepo install
+skillmodule install
 
 # 硬链接到 Claude Code 目录
-skillrepo install --platform claude
+skillmodule install --platform claude
 
 # 硬链接到所有已存在的平台目录
-skillrepo install --platform all
+skillmodule install --platform all
 
 # 自定义输出目录
-skillrepo install --output ./my-skills
+skillmodule install --output ./my-skills
 ```
 
 **流程**:
@@ -269,12 +269,12 @@ skillrepo install --output ./my-skills
 6. 将顶层依赖 skill 硬链接到 `.skills/{skill-name}/`
 7. 若指定 `--platform`，将顶层 skill 硬链接到平台目录
 
-#### `skillrepo tree [--json]`
+#### `skillmodule tree [--json]`
 
 可视化输出依赖树。
 
 ```bash
-skillrepo tree
+skillmodule tree
 
 # 输出:
 # @skills/brainstorming@1.0.0
@@ -283,12 +283,12 @@ skillrepo tree
 #     └── @skills/using-superpowers@1.0.0 (deduped)
 ```
 
-#### `skillrepo validate [skill-dir]`
+#### `skillmodule validate [skill-dir]`
 
 校验 skill 包格式。
 
 ```bash
-skillrepo validate ./packages/brainstorming
+skillmodule validate ./packages/brainstorming
 ```
 
 **校验项**:
@@ -310,7 +310,7 @@ skillrepo validate ./packages/brainstorming
 
 #### 增量安装
 
-`skillrepo install` 维护一个 `.skills/.lock.json` 锁定文件，记录当前安装状态：
+`skillmodule install` 维护一个 `.skills/.lock.json` 锁定文件，记录当前安装状态：
 
 ```json
 {

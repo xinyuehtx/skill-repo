@@ -36,7 +36,7 @@ Skill Repo 解决了 [Agent Skills](https://agentskills.io/) 的**依赖管理�
 │      "@skills/brainstorming": "^1.0.0"          │
 │      "@skills/tdd": "^2.0.0"                    │
 │                                                 │
-│  $ skillrepo install --platform claude          │
+│  $ skillmodule install --platform claude          │
 │                                                 │
 │  .skills/                                       │
 │  ├── .content-store/                            │
@@ -61,37 +61,38 @@ Skill Repo 解决了 [Agent Skills](https://agentskills.io/) 的**依赖管理�
 pnpm install && pnpm build
 
 # 初始化 skill → 从 SKILL.md 生成 package.json
-skillrepo init ./my-skill
+skillmodule init ./my-skill
 
 # 批量初始化所有 skill
-skillrepo init --all ./skills
+skillmodule init --all ./skills
 
 # 安装 skill 树（需先通过 npm/pnpm install 安装依赖）
-skillrepo install
+skillmodule install
 
 # 安装 + 硬链接到 Claude Code 目录
-skillrepo install --platform claude
+skillmodule install --platform claude
 
 # 查看依赖树
-skillrepo tree
+skillmodule tree
 
 # 校验 skill 格式
-skillrepo validate ./my-skill
+skillmodule validate ./my-skill
 
 # 发布到 npm
-skillrepo publish ./my-skill
+skillmodule publish ./my-skill
 ```
 
 ## 项目结构
 
 ```
 skill-repo/
+├── AGENTS.md               # AI Agent 协作指引
 ├── skills/                 # 14 个 Agent Skills（来自 superpowers）
 │   ├── brainstorming/
 │   ├── test-driven-development/
 │   ├── systematic-debugging/
 │   └── ...
-├── src/                    # skillrepo CLI 源码
+├── src/                    # skillmodule CLI 源码
 │   ├── commands/           # init, install, publish, tree, validate
 │   ├── core/               # 解析器, 依赖解析, 哈希, 改写器, 存储, 安装器
 │   └── types/              # TypeScript 类型定义
@@ -104,11 +105,11 @@ skill-repo/
 
 | 命令 | 说明 |
 |------|------|
-| `skillrepo init [dir]` | 从 SKILL.md frontmatter 生成 `package.json` |
-| `skillrepo install` | 依赖解析 → 哈希 → 改写 → 存储 → 链接 |
-| `skillrepo publish [dir]` | 将 skill 包发布到 npm |
-| `skillrepo tree` | 可视化依赖树 |
-| `skillrepo validate [dir]` | 校验 skill 包格式 |
+| `skillmodule init [dir]` | 从 SKILL.md frontmatter 生成 `package.json` |
+| `skillmodule install` | 依赖解析 → 哈希 → 改写 → 存储 → 链接 |
+| `skillmodule publish [dir]` | 将 skill 包发布到 npm |
+| `skillmodule tree` | 可视化依赖树 |
+| `skillmodule validate [dir]` | 校验 skill 包格式 |
 
 完整 CLI 文档请参阅上方的 [CLI 命令](#cli-命令) 章节。
 

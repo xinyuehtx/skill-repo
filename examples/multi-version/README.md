@@ -1,6 +1,6 @@
 ## Multi-Version Example
 
-Demonstrates how skillrepo handles multiple versions of the same skill coexisting.
+Demonstrates how skillmodule handles multiple versions of the same skill coexisting.
 
 ### Scenario
 

@@ -19,13 +19,13 @@ The content-store deduplicates `using-superpowers` — only one copy is stored.
 
 ```bash
 # 1. Init all skill packages
-skillrepo init --all ./packages
+skillmodule init --all ./packages
 
 # 2. Install dependencies (after npm install / pnpm install)
-skillrepo install
+skillmodule install
 
 # 3. View dependency tree
-skillrepo tree
+skillmodule tree
 ```
 
 ### Expected .skills/ Structure

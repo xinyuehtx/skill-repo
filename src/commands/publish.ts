@@ -23,7 +23,7 @@ export async function publishCommand(
   logger.heading(`Publishing skill from ${targetDir}`);
 
   if (!existsSync(packageJsonPath)) {
-    throw new Error(`No package.json found in ${targetDir}. Run 'skillrepo init' first.`);
+    throw new Error(`No package.json found in ${targetDir}. Run 'skillmodule init' first.`);
   }
 
   const packageJson: SkillPackageJson = JSON.parse(

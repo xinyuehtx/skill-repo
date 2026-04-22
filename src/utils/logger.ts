@@ -1,4 +1,4 @@
-const PREFIX = "skillrepo";
+const PREFIX = "skillmodule";
 
 export function info(message: string): void {
   console.log(`  ${message}`);

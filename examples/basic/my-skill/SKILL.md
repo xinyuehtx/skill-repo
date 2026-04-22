@@ -1,11 +1,11 @@
 ---
 name: my-skill
-description: A basic example skill demonstrating skillrepo init workflow
+description: A basic example skill demonstrating skillmodule init workflow
 ---
 
 # My Skill
 
-This is a basic example skill. Use `skillrepo init` to generate its `package.json`.
+This is a basic example skill. Use `skillmodule init` to generate its `package.json`.
 
 ## Instructions
 

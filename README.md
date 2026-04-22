@@ -36,7 +36,7 @@ Today, skills are standalone folders. They can't declare dependencies, don't hav
 │      "@skills/brainstorming": "^1.0.0"          │
 │      "@skills/tdd": "^2.0.0"                    │
 │                                                 │
-│  $ skillrepo install --platform claude          │
+│  $ skillmodule install --platform claude          │
 │                                                 │
 │  .skills/                                       │
 │  ├── .content-store/                            │
@@ -61,37 +61,38 @@ Each installed SKILL.md gets a `## Dependent Skills` table appended, enabling **
 pnpm install && pnpm build
 
 # Init a skill → generates package.json from SKILL.md
-skillrepo init ./my-skill
+skillmodule init ./my-skill
 
 # Batch init all skills
-skillrepo init --all ./skills
+skillmodule init --all ./skills
 
 # Install skill tree (after npm/pnpm install of dependencies)
-skillrepo install
+skillmodule install
 
 # Install + link to Claude Code
-skillrepo install --platform claude
+skillmodule install --platform claude
 
 # View dependency tree
-skillrepo tree
+skillmodule tree
 
 # Validate skill format
-skillrepo validate ./my-skill
+skillmodule validate ./my-skill
 
 # Publish to npm
-skillrepo publish ./my-skill
+skillmodule publish ./my-skill
 ```
 
 ## Project Structure
 
 ```
 skill-repo/
+├── AGENTS.md               # AI Agent collaboration guide
 ├── skills/                 # 14 Agent Skills (from superpowers)
 │   ├── brainstorming/
 │   ├── test-driven-development/
 │   ├── systematic-debugging/
 │   └── ...
-├── src/                    # skillrepo CLI source
+├── src/                    # skillmodule CLI source
 │   ├── commands/           # init, install, publish, tree, validate
 │   ├── core/               # Parser, resolver, hasher, rewriter, store, installer
 │   └── types/              # TypeScript type definitions
@@ -104,11 +105,11 @@ skill-repo/
 
 | Command | Description |
 |---------|-------------|
-| `skillrepo init [dir]` | Generate `package.json` from SKILL.md frontmatter |
-| `skillrepo install` | Resolve deps → hash → rewrite → store → link |
-| `skillrepo publish [dir]` | Publish skill package to npm |
-| `skillrepo tree` | Visualize dependency tree |
-| `skillrepo validate [dir]` | Validate skill package format |
+| `skillmodule init [dir]` | Generate `package.json` from SKILL.md frontmatter |
+| `skillmodule install` | Resolve deps → hash → rewrite → store → link |
+| `skillmodule publish [dir]` | Publish skill package to npm |
+| `skillmodule tree` | Visualize dependency tree |
+| `skillmodule validate [dir]` | Validate skill package format |
 
 See the [CLI section below](#cli-commands) for full documentation.
 

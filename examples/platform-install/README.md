@@ -17,22 +17,22 @@ Demonstrates how `--platform` flag installs skills to different AI agent directo
 
 ```bash
 # 1. Install to default .skills/ directory
-skillrepo install
+skillmodule install
 
 # 2. Also hard-link to Claude Code
-skillrepo install --platform claude
+skillmodule install --platform claude
 
 # 3. Or hard-link to all detected platforms
-skillrepo install --platform all
+skillmodule install --platform all
 
 # 4. Custom output directory
-skillrepo install --output ./my-custom-skills
+skillmodule install --output ./my-custom-skills
 ```
 
 ### Result Structure
 
 ```bash
-# After: skillrepo install --platform claude
+# After: skillmodule install --platform claude
 .skills/
 ├── .content-store/
 │   └── example-my-workflow@1.0.0-xxxx/SKILL.md
@@ -44,7 +44,7 @@ skillrepo install --output ./my-custom-skills
 
 ### Parent Directory Gate
 
-When using `--platform all`, skillrepo only installs to platforms whose
+When using `--platform all`, skillmodule only installs to platforms whose
 parent config directory already exists:
 
 - If `.claude/` exists → installs to `.claude/skills/`

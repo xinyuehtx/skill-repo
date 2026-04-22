@@ -1,10 +1,10 @@
 {
-  "name": "skillrepo",
+  "name": "skillmodule",
   "version": "0.1.0",
   "description": "CLI tool for managing Agent Skill packages with pnpm-style dependency resolution",
   "type": "module",
   "bin": {
-    "skillrepo": "./dist/index.js"
+    "skillmodule": "./dist/index.js"
   },
   "scripts": {
     "build": "tsup",

@@ -1,6 +1,6 @@
 ## Duplicate Name Example
 
-Demonstrates how skillrepo handles same-name skills under different npm scopes.
+Demonstrates how skillmodule handles same-name skills under different npm scopes.
 
 ### Scenario
 
@@ -12,7 +12,7 @@ under different npm scopes:
 
 ### How It Works
 
-skillrepo uses the **full npm package name** (including scope) to generate
+skillmodule uses the **full npm package name** (including scope) to generate
 the content-store directory name:
 
 ```
