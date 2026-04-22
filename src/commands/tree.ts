@@ -1,11 +1,15 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import {
   resolveDependencies,
   type PackageSource,
   type ResolvedPackageInfo,
 } from "../core/dependency-resolver.js";
-import type { DependencyNode, SkillPackageJson } from "../types/index.js";
+import {
+  resolvePackageDir,
+  readSkillPackageJson,
+  discoverSkillDependencies,
+} from "../core/node-modules-resolver.js";
+import type { DependencyNode } from "../types/index.js";
 import * as logger from "../utils/logger.js";
 
 export interface TreeCommandOptions {
@@ -18,23 +22,15 @@ function createNodeModulesSource(projectRoot: string): PackageSource {
       packageName: string,
       _versionRange: string
     ): Promise<ResolvedPackageInfo> {
-      const packageJsonPath = join(
-        projectRoot,
-        "node_modules",
-        packageName,
-        "package.json"
-      );
-      if (!existsSync(packageJsonPath)) {
-        throw new Error(`Package not found: ${packageName}`);
-      }
-      const packageJson: SkillPackageJson = JSON.parse(
-        readFileSync(packageJsonPath, "utf-8")
-      );
+      const packageDir = resolvePackageDir(packageName, projectRoot);
+      const packageJson = readSkillPackageJson(packageDir);
+
       return {
         packageName: packageJson.name,
         version: packageJson.version,
         description: packageJson.description ?? "",
         skillEntry: packageJson.skill,
+        resolvedDir: packageDir,
         dependencies: packageJson.dependencies ?? {},
       };
     },
@@ -80,30 +76,8 @@ function treeToJson(
  */
 export async function treeCommand(options: TreeCommandOptions): Promise<void> {
   const projectRoot = resolve(".");
-  const packageJsonPath = join(projectRoot, "package.json");
 
-  if (!existsSync(packageJsonPath)) {
-    throw new Error("No package.json found in current directory");
-  }
-
-  const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf-8"));
-  const rootDeps: Record<string, string> = packageJson.dependencies ?? {};
-
-  const skillDeps: Record<string, string> = {};
-  for (const [depName, depRange] of Object.entries(rootDeps)) {
-    const depPkgPath = join(
-      projectRoot,
-      "node_modules",
-      depName,
-      "package.json"
-    );
-    if (existsSync(depPkgPath)) {
-      const depPkg = JSON.parse(readFileSync(depPkgPath, "utf-8"));
-      if (depPkg.skill) {
-        skillDeps[depName] = depRange;
-      }
-    }
-  }
+  const skillDeps = discoverSkillDependencies(projectRoot);
 
   const source = createNodeModulesSource(projectRoot);
   const tree = await resolveDependencies(skillDeps, source);

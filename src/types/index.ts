@@ -20,15 +20,14 @@ export interface SkillPackageJson {
 }
 
 /**
- * A resolved skill package with its metadata and content hash.
+ * A resolved skill package with its metadata and resolved directory.
  */
 export interface ResolvedSkillPackage {
   packageName: string;
   version: string;
   description: string;
   skillEntryPath: string;
-  contentHash: string;
-  storeName: string;
+  resolvedDir: string;
   dependencies: ResolvedSkillPackage[];
 }
 
@@ -39,32 +38,8 @@ export interface DependencyNode {
   packageName: string;
   version: string;
   skillEntry: string;
+  resolvedDir: string;
   dependencies: DependencyNode[];
-}
-
-/**
- * An entry in the content-addressable store.
- */
-export interface ContentStoreEntry {
-  storeName: string;
-  storePath: string;
-  packageName: string;
-  version: string;
-  contentHash: string;
-}
-
-/**
- * Lock file structure for incremental installs.
- */
-export interface LockFile {
-  version: number;
-  installed: Record<
-    string,
-    {
-      hash: string;
-      storePath: string;
-    }
-  >;
 }
 
 /**
@@ -124,22 +99,9 @@ export interface PublishOptions {
 }
 
 /**
- * Converts a scoped npm package name to a content-store safe directory name.
- * e.g. "@skills/brainstorming" -> "skills-brainstorming"
+ * Extracts the skill name from a package name by removing the npm scope prefix.
+ * e.g. "@skills/brainstorming" -> "brainstorming", "brainstorming" -> "brainstorming"
  */
-export function packageNameToStoreName(packageName: string): string {
-  return packageName.replace(/^@/, "").replace(/\//g, "-");
-}
-
-/**
- * Builds the content-store directory name for a skill.
- * e.g. "skills-brainstorming@1.0.0-a1b2c3d4"
- */
-export function buildStoreDirectoryName(
-  packageName: string,
-  version: string,
-  hashPrefix: string
-): string {
-  const safeName = packageNameToStoreName(packageName);
-  return `${safeName}@${version}-${hashPrefix}`;
+export function extractSkillName(packageName: string): string {
+  return packageName.replace(/^@[^/]+\//, "");
 }

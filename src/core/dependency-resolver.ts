@@ -13,6 +13,7 @@ export interface ResolvedPackageInfo {
   version: string;
   description: string;
   skillEntry: string;
+  resolvedDir: string;
   dependencies: Record<string, string>;
 }
 
@@ -54,6 +55,7 @@ async function resolveNode(
     packageName: resolved.packageName,
     version: resolved.version,
     skillEntry: resolved.skillEntry,
+    resolvedDir: resolved.resolvedDir,
     dependencies: childNodes,
   };
 }

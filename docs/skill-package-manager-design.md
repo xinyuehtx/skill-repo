@@ -9,7 +9,7 @@
 3. **分发困难**: 缺乏标准的 skill 打包和分发机制
 4. **链式触发断裂**: agent 无法自动发现和加载被依赖的 skill
 
-本方案参考 pnpm 的版本管理方式，将 skill 打包为 npm 包，通过 CLI 工具 `skillmodule` 实现 skill 的打包、发布、依赖解析、安装和链式触发。
+本方案将 skill 打包为 npm 包，所有版本管理和依赖冲突解决完全委托给现有 npm 生态工具（npm、pnpm、yarn、bun），CLI 工具 `skillmodule` 只负责从 node_modules 中发现 skill 包、构建依赖树、改写 SKILL.md 并通过相对路径 + 硬链接构建 skill 模块树。
 
 ---
 
@@ -18,20 +18,27 @@
 ```
 project-root/                        # 使用 skill 的顶层项目
 ├── package.json                     # dependencies 声明所需 skill 包
-├── .skills/                         # skillmodule install 产物（默认输出目录）
-│   ├── .content-store/              # content-addressable 存储（参考 pnpm store）
-│   │   ├── brainstorming@1.0.0-a1b2c3d4/
-│   │   │   └── SKILL.md             # 改写后的 SKILL.md（末尾含依赖链接）
-│   │   ├── tdd@2.0.0-e5f6g7h8/
-│   │   │   └── SKILL.md
-│   │   └── using-superpowers@1.0.0-i9j0k1l2/
-│   │       └── SKILL.md
-│   └── brainstorming/               # 顶层依赖 skill 的硬链接
-│       └── SKILL.md  ──硬链接──>  .content-store/brainstorming@1.0.0-a1b2c3d4/SKILL.md
+├── node_modules/                    # 由 npm/pnpm/yarn/bun 管理（唯一的包存储和版本来源）
+│   ├── @skills/brainstorming/
+│   │   ├── package.json
+│   │   └── SKILL.md
+│   ├── @skills/tdd/
+│   │   ├── package.json
+│   │   └── SKILL.md
+│   └── @skills/using-superpowers/
+│       ├── package.json
+│       └── SKILL.md
+├── .skills/                         # skillmodule install 产物（所有 skill 平铺）
+│   ├── brainstorming/
+│   │   └── SKILL.md                 # 改写后的 SKILL.md（末尾含依赖链接）
+│   ├── tdd/
+│   │   └── SKILL.md
+│   └── using-superpowers/
+│       └── SKILL.md
 │
 ├── .claude/skills/                  # --platform claude 时硬链接目标
 │   └── brainstorming/
-│       └── SKILL.md  ──硬链接──>  .skills/.content-store/...
+│       └── SKILL.md  ──硬链接──>  .skills/brainstorming/SKILL.md
 └── .cursor/skills/                  # --platform cursor 时硬链接目标
     └── ...
 ```
@@ -82,26 +89,26 @@ skill-package-repo/                  # skill 包开发仓库
 
 ---
 
-### 版本 + Hash 处理
+### 版本管理
 
-参考 pnpm 的 content-addressable storage 机制：
+所有版本管理完全委托给用户的包管理工具（npm、pnpm、yarn、bun）：
 
-- **版本号**: 遵循 semver，从 `package.json` 的 `version` 字段读取
-- **Content Hash**: 对 SKILL.md 文件内容（及同目录下引用文件）计算 SHA256 hash，取前 8 位十六进制字符
-- **存储路径格式**: `{package-name}@{version}-{hash-8}`
-  - 示例: `brainstorming@1.0.0-a1b2c3d4`
-  - scope 包去除 `@` 和 `/`: `skills-brainstorming@1.0.0-a1b2c3d4`
-- **去重**: 相同 name + version + hash 的 skill 只存储一份
+- **版本号**: 遵循 semver，在 `package.json` 的 `version` 字段声明，通过 `dependencies` 中的 semver range 指定依赖版本
+- **依赖冲突解决**: 由包管理工具自动处理（如 pnpm 的 `.pnpm` 结构、npm 的扁平/嵌套 node_modules）
+- **Lock 文件**: 使用包管理工具自带的 lock 文件（`pnpm-lock.yaml`、`package-lock.json`、`yarn.lock`）
+- **去重**: 由包管理工具在 node_modules 层面处理
+
+**skillmodule 不做任何版本解析、content hash 计算或 lock 文件管理。**
+
+输出目录结构（`.skills/`）使用 skill name（去除 scope）作为目录名，所有 skill 平铺：
 
 ```
-.skills/.content-store/
-├── skills-brainstorming@1.0.0-a1b2c3d4/
+.skills/
+├── brainstorming/
 │   └── SKILL.md
-├── skills-brainstorming@1.1.0-b2c3d4e5/    # 同 skill 不同版本可共存
+├── tdd/
 │   └── SKILL.md
-├── skills-tdd@2.0.0-e5f6g7h8/
-│   └── SKILL.md
-└── skills-using-superpowers@1.0.0-i9j0k1l2/
+└── using-superpowers/
     └── SKILL.md
 ```
 
@@ -115,46 +122,31 @@ skill-package-repo/                  # skill 包开发仓库
 读取顶层 package.json
         │
         ▼
-  提取 dependencies 中包含 skill 字段的包
+  从 node_modules 中发现包含 skill 字段的包
         │
         ▼
-  递归解析每个包的 dependencies
+  递归解析每个包的 dependencies（从 node_modules 读取）
         │
         ▼
   构建完整依赖树（DAG）
         │
         ▼
-  循环依赖检测（DFS 着色法）
-        │
-        ▼
-  版本冲突处理（semver 范围匹配）
-        │
-        ▼
-  拓扑排序，生成安装顺序
+  循环依赖检测（DFS 祖先路径法）
 ```
 
 #### 多版本共存
 
-同一个 skill 包的不同版本可以共存于 content-store 中。当两个顶层 skill 依赖同一个基础 skill 的不同版本时：
-
-```
-@skills/advanced-workflow@1.0.0
-  └── @skills/tdd@^2.0.0  →  解析为 2.1.0
-
-@skills/code-review@1.0.0
-  └── @skills/tdd@^1.0.0  →  解析为 1.3.0
-```
-
-content-store 中会同时存在 `tdd@2.1.0-xxx` 和 `tdd@1.3.0-yyy`，各自的 SKILL.md 改写结果独立。
+多版本共存由包管理工具在 node_modules 层面处理。例如 pnpm 会在 `.pnpm` 目录下为不同版本创建独立的目录结构，skillmodule 通过 `resolvePackageDir` 获取每个包的实际路径。
 
 #### 依赖重名处理
 
-不同 scope 下的同名包视为不同包：
+不同 scope 下的同名包视为不同包，在输出目录中以去除 scope 后的 name 作为目录名：
 
 ```
-@teamA/debugging@1.0.0   →  teamA-debugging@1.0.0-xxx
-@teamB/debugging@1.0.0   →  teamB-debugging@1.0.0-yyy
+@teamA/debugging@1.0.0   →  .skills/debugging/SKILL.md
 ```
+
+如果不同 scope 的包去除 scope 后 name 相同，需要用户在 `package.json` 中避免此冲突。
 
 ---
 
@@ -169,13 +161,13 @@ The following skills are available as dependencies. Invoke them when referenced 
 
 | Skill | Version | Description | Path |
 |-------|---------|-------------|------|
-| using-superpowers | 1.0.0 | Use when starting any conversation... | ../using-superpowers@1.0.0-i9j0k1l2/SKILL.md |
-| test-driven-development | 2.0.0 | Use when implementing any feature... | ../tdd@2.0.0-e5f6g7h8/SKILL.md |
+| using-superpowers | 1.0.0 | Use when starting any conversation... | ../using-superpowers/SKILL.md |
+| test-driven-development | 2.0.0 | Use when implementing any feature... | ../test-driven-development/SKILL.md |
 ```
 
 **改写规则**:
 1. 如果 SKILL.md 中已存在 `## Dependent Skills` 区块，则替换之（保证幂等性）
-2. Path 使用相对路径，从当前 skill 的 content-store 目录指向依赖 skill 的 content-store 目录
+2. Path 使用相对路径，从当前 skill 的输出目录指向依赖 skill 的输出目录（格式：`../<skillName>/<skillFileName>`）
 3. 仅追加直接依赖（dependencies），不追加传递依赖
 4. 被依赖的 skill 自身也会被改写，从而形成链式结构
 
@@ -183,9 +175,7 @@ The following skills are available as dependencies. Invoke them when referenced 
 
 ### 顶层项目安装
 
-**仅顶层项目 `package.json` 中 `dependencies` 声明的 skill** 会作为顶层 skill 安装到 `.skills/` 目录下（以 skill name 作为目录名，硬链接到 content-store）。
-
-传递依赖（依赖的依赖）**不**出现在 `.skills/` 顶层目录，只存在于 `.content-store/` 中，通过 SKILL.md 中的链式链接可达。
+所有 skill 包（顶层依赖和传递依赖）都会被写入 `.skills/` 目录下（以 skill name 作为目录名），每个 skill 的改写后 SKILL.md 通过相对路径链接到其依赖的 skill，形成链式结构。
 
 #### 平台目录硬链接
 
@@ -262,12 +252,13 @@ skillmodule install --output ./my-skills
 
 **流程**:
 1. 读取当前目录 `package.json` 的 `dependencies`
-2. 通过 `node_modules` 或 npm registry 解析所有 skill 包依赖树
-3. 对每个 skill 计算 content hash
-4. 在 `.skills/.content-store/` 中创建 `{name}@{version}-{hash}` 目录
-5. 将原始 SKILL.md 改写后存入 content-store
-6. 将顶层依赖 skill 硬链接到 `.skills/{skill-name}/`
-7. 若指定 `--platform`，将顶层 skill 硬链接到平台目录
+2. 从 `node_modules` 中发现所有包含 `skill` 字段的依赖
+3. 递归解析依赖树，检测循环依赖
+4. 后序遍历依赖树，对每个 skill：
+   a. 从 node_modules 读取原始 SKILL.md
+   b. 改写内容（注入 Dependent Skills 表，路径使用输出目录内的相对路径）
+   c. 写入 `.skills/{skill-name}/{skill-file}`
+5. 若指定 `--platform`，从 `.skills/` 硬链接到平台目录
 
 #### `skillmodule tree [--json]`
 

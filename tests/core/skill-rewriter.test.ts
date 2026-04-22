@@ -11,13 +11,13 @@ describe("skill-rewriter", () => {
       skillName: "using-superpowers",
       version: "1.0.0",
       description: "Use when starting any conversation",
-      relativePath: "../skills-using-superpowers@1.0.0-abcd1234/SKILL.md",
+      relativePath: "../using-superpowers/SKILL.md",
     },
     {
       skillName: "test-driven-development",
       version: "2.0.0",
       description: "Use when implementing any feature or bugfix",
-      relativePath: "../skills-tdd@2.0.0-ef567890/SKILL.md",
+      relativePath: "../test-driven-development/SKILL.md",
     },
   ];
 
@@ -31,7 +31,7 @@ describe("skill-rewriter", () => {
       expect(section).toContain("1.0.0");
       expect(section).toContain("2.0.0");
       expect(section).toContain(
-        "../skills-using-superpowers@1.0.0-abcd1234/SKILL.md"
+        "../using-superpowers/SKILL.md"
       );
     });
 

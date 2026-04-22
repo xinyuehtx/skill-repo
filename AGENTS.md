@@ -1,19 +1,18 @@
 ## AGENTS.md — skillmodule
 
-A pnpm-style package manager CLI for Agent Skills — dependency resolution, versioning, content-addressable storage, and multi-platform distribution.
+A CLI tool for Agent Skills — dependency resolution via node_modules, SKILL.md rewriting, and multi-platform distribution.
 
 ---
 
 ## Project Overview
 
-**skillmodule** is a CLI tool that treats Agent Skills (SKILL.md files) as npm packages. It provides:
+**skillmodule** is a CLI tool that treats Agent Skills (SKILL.md files) as npm packages. It delegates all version management and dependency conflict resolution to existing npm ecosystem tools (npm, pnpm, yarn, bun), and focuses on:
 
-- **Dependency resolution** — Skills can declare dependencies on other skills, resolved recursively with circular dependency detection
-- **Versioning** — semver + content hash (`name@1.0.0-a1b2c3d4`)
-- **Content-addressable store** — pnpm-style deduplication, same content stored once via hard links
+- **Dependency resolution** — Skills can declare dependencies on other skills, resolved recursively from node_modules with circular dependency detection
+- **node_modules integration** — All versioning, deduplication, and lock files are handled by the user's package manager (pnpm, npm, yarn, bun)
 - **Multi-platform install** — Hard-link skills into `.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.codex/skills/`, `.agents/skills/`
-- **Chain triggering** — Auto-appends a `## Dependent Skills` table to each SKILL.md so agents can discover transitive dependencies
-- **Incremental reinstall** — Lock file tracks hashes, only reprocesses changed skills
+- **Chain triggering** — Auto-appends a `## Dependent Skills` table to each SKILL.md so agents can discover transitive dependencies via relative paths
+- **Skill tree building** — Reads SKILL.md from node_modules, rewrites with dependency table, and writes to `.skills/` output directory
 
 📄 [README](./README.md) · 📐 [Design Doc](./docs/skill-package-manager-design.md)
 
@@ -30,7 +29,6 @@ A pnpm-style package manager CLI for Agent Skills — dependency resolution, ver
 | vitest | 3.x | Unit testing + benchmarks |
 | commander | 13.x | CLI framework |
 | gray-matter | 4.x | YAML frontmatter parsing |
-| semver | 7.x | Semantic versioning |
 | pnpm | — | Package manager |
 
 ---
@@ -44,16 +42,15 @@ skill-repo/
 │   ├── index.ts                    # CLI entry point (commander registration)
 │   ├── commands/                   # CLI command implementations
 │   │   ├── init.ts                 # skillmodule init — generate package.json from SKILL.md
-│   │   ├── install.ts              # skillmodule install — resolve deps, hash, rewrite, store, link
+│   │   ├── install.ts              # skillmodule install — resolve deps from node_modules, rewrite, link
 │   │   ├── publish.ts              # skillmodule publish — publish skill package to npm
 │   │   ├── tree.ts                 # skillmodule tree — visualize dependency tree
 │   │   └── validate.ts            # skillmodule validate — validate skill package format
 │   ├── core/                       # Core business logic (pure functions preferred)
 │   │   ├── skill-parser.ts         # Parse SKILL.md frontmatter → SkillMeta
 │   │   ├── dependency-resolver.ts  # Recursive dependency resolution + cycle detection
-│   │   ├── hash-generator.ts       # Compute content hash for skills
+│   │   ├── node-modules-resolver.ts # Resolve skill packages from node_modules
 │   │   ├── skill-rewriter.ts       # Rewrite SKILL.md (append dependent skills table)
-│   │   ├── content-store.ts        # Content-addressable store management
 │   │   └── platform-installer.ts   # Multi-platform hard-link installation
 │   ├── types/
 │   │   └── index.ts                # All shared TypeScript type definitions
@@ -63,9 +60,8 @@ skill-repo/
 │   ├── core/                       # Unit tests (path mirrors src/core/)
 │   │   ├── skill-parser.test.ts
 │   │   ├── dependency-resolver.test.ts
-│   │   ├── hash-generator.test.ts
+│   │   ├── node-modules-resolver.test.ts
 │   │   ├── skill-rewriter.test.ts
-│   │   ├── content-store.test.ts
 │   │   └── platform-installer.test.ts
 │   ├── bench/                      # Performance benchmarks
 │   │   ├── install.bench.ts
@@ -99,11 +95,16 @@ skill-repo/
 The core modules form a processing pipeline, orchestrated by the `install` command:
 
 ```
-SKILL.md (raw)
+node_modules (managed by npm/pnpm/yarn/bun)
     │
     ▼
+┌───────────────────────┐
+│ node-modules-resolver │  Discover skill packages in node_modules
+└──────┬────────────────┘
+       │
+       ▼
 ┌──────────────┐
-│ skill-parser │  Parse frontmatter → SkillMeta
+│ skill-parser │  Parse SKILL.md frontmatter → SkillMeta
 └──────┬───────┘
        │
        ▼
@@ -113,18 +114,13 @@ SKILL.md (raw)
        │
        ▼
 ┌────────────────┐
-│ hash-generator │  Content hash → 8-char prefix
+│ skill-rewriter │  Append "## Dependent Skills" table (relative paths)
 └──────┬─────────┘
        │
        ▼
-┌────────────────┐
-│ skill-rewriter │  Append "## Dependent Skills" table
-└──────┬─────────┘
-       │
-       ▼
-┌───────────────┐
-│ content-store │  Write to .content-store/<name>@<ver>-<hash>/
-└──────┬────────┘  (hard-link deduplication)
+┌────────────────────┐
+│ .skills/ output    │  Write rewritten SKILL.md files (flat layout)
+└──────┬─────────────┘
        │
        ▼
 ┌────────────────────┐
@@ -134,6 +130,7 @@ SKILL.md (raw)
 
 ### Design Principles
 
+- **Delegate versioning** — All version management, dependency conflict resolution, and lock files are handled by the user's package manager (npm, pnpm, yarn, bun)
 - **Pure functions first** — `src/core/` modules are stateless, input-determines-output functions for easy unit testing
 - **Commands orchestrate** — `src/commands/` handles IO, user interaction, and composes core modules
 - **Centralized types** — All shared type definitions live in `src/types/index.ts`, never scattered across modules
@@ -282,17 +279,15 @@ Core types defined in `src/types/index.ts`:
 |------|---------|
 | `SkillMeta` | Parsed SKILL.md frontmatter (name, description) |
 | `SkillPackageJson` | Skill package.json structure (with `skill` field) |
-| `ResolvedSkillPackage` | Fully resolved skill with contentHash and dependencies |
-| `DependencyNode` | Node in the dependency tree |
-| `ContentStoreEntry` | Entry in the content-addressable store |
-| `LockFile` | Incremental install lock file structure |
+| `ResolvedSkillPackage` | Fully resolved skill with resolvedDir and dependencies |
+| `DependencyNode` | Node in the dependency tree (includes resolvedDir) |
 | `DependentSkillEntry` | Row in the "Dependent Skills" table appended to SKILL.md |
 | `PlatformId` | Supported platform identifiers: claude, cursor, gemini, codex, agents, all |
 | `InitOptions` | Options for `skillmodule init` command |
 | `InstallOptions` | Options for `skillmodule install` command |
 | `PublishOptions` | Options for `skillmodule publish` command |
 
-Helper functions: `packageNameToStoreName()`, `buildStoreDirectoryName()`.
+Helper functions: `extractSkillName()`.
 
 ---
 
@@ -301,7 +296,7 @@ Helper functions: `packageNameToStoreName()`, `buildStoreDirectoryName()`.
 | Command | Description | Entry File |
 |---------|-------------|------------|
 | `skillmodule init [dir]` | Generate `package.json` from SKILL.md frontmatter | `src/commands/init.ts` |
-| `skillmodule install` | Resolve deps → hash → rewrite → store → link | `src/commands/install.ts` |
+| `skillmodule install` | Resolve deps from node_modules → rewrite → link | `src/commands/install.ts` |
 | `skillmodule publish [dir]` | Publish skill package to npm registry | `src/commands/publish.ts` |
 | `skillmodule tree` | Visualize skill dependency tree | `src/commands/tree.ts` |
 | `skillmodule validate [dir]` | Validate skill package format | `src/commands/validate.ts` |

@@ -25,6 +25,7 @@ function createMockSource(
         version: entry.version,
         description: entry.description ?? "",
         skillEntry: entry.skill,
+        resolvedDir: `/mock/node_modules/${packageName}`,
         dependencies: entry.dependencies ?? {},
       };
     },
