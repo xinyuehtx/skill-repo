@@ -1,0 +1,7 @@
+{
+  "name": "@example/shared-utils",
+  "version": "1.0.0",
+  "description": "Shared utility skill v1 - basic helpers",
+  "skill": "SKILL.md",
+  "dependencies": {}
+}

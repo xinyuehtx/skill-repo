@@ -1,0 +1,7 @@
+{
+  "name": "@example/my-workflow",
+  "version": "1.0.0",
+  "description": "A complete development workflow skill for platform install demo",
+  "skill": "SKILL.md",
+  "dependencies": {}
+}

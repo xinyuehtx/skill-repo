@@ -1,0 +1,7 @@
+{
+  "name": "@team-a/debugging",
+  "version": "1.0.0",
+  "description": "Team A's debugging skill - systematic root cause analysis approach",
+  "skill": "SKILL.md",
+  "dependencies": {}
+}

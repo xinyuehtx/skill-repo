@@ -1,0 +1,9 @@
+{
+  "name": "@example/consumer-a",
+  "version": "1.0.0",
+  "description": "Consumer A - depends on shared-utils v1",
+  "skill": "SKILL.md",
+  "dependencies": {
+    "@example/shared-utils": "^1.0.0"
+  }
+}

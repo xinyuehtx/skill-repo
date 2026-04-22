@@ -1,0 +1,7 @@
+{
+  "name": "@team-b/debugging",
+  "version": "1.0.0",
+  "description": "Team B's debugging skill - log-driven investigation approach",
+  "skill": "SKILL.md",
+  "dependencies": {}
+}

@@ -1,0 +1,10 @@
+{
+  "name": "duplicate-name-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Example demonstrating same skill name under different scopes",
+  "dependencies": {
+    "@team-a/debugging": "^1.0.0",
+    "@team-b/debugging": "^1.0.0"
+  }
+}

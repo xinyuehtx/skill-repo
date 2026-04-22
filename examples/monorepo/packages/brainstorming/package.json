@@ -1,0 +1,9 @@
+{
+  "name": "@example/brainstorming",
+  "version": "1.0.0",
+  "description": "Explores user intent, requirements and design before implementation",
+  "skill": "SKILL.md",
+  "dependencies": {
+    "@example/using-superpowers": "^1.0.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@example/tdd",
+  "version": "1.0.0",
+  "description": "Use when implementing any feature or bugfix, before writing implementation code",
+  "skill": "SKILL.md",
+  "dependencies": {
+    "@example/using-superpowers": "^1.0.0"
+  }
+}
