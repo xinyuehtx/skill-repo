@@ -61,6 +61,7 @@ export type PlatformId =
   | "gemini"
   | "codex"
   | "agents"
+  | "qoder"
   | "all";
 
 /**
@@ -72,6 +73,7 @@ export const PLATFORM_SKILL_DIRS: Record<Exclude<PlatformId, "all">, string> = {
   gemini: ".gemini/skills",
   codex: ".codex/skills",
   agents: ".agents/skills",
+  qoder: ".qoder/skills",
 };
 
 /**
